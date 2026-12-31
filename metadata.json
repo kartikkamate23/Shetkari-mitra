@@ -1,0 +1,6 @@
+{
+  "name": "Shetkari Mitra Live Trade Network",
+  "description": "Agricultural live trading, scheduled auctions, buyer matching, net proceeds comparison, pickup passes, trader inventory, institutional RFQ procurement, and multilingual Crop Talk assistant.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

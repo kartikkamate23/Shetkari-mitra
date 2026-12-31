@@ -1,0 +1,732 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'brihatlabs@gmail.com'
+      );
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // Validation helpers (No resource/existing/diff calls inside!)
+    function isValidUser(data, userId) {
+      return data.uid == userId
+        && isNonEmptyStr(data.displayName, 120)
+        && data.activeRole in ['farmer', 'trader', 'commission_agent', 'fpo', 'institutional_buyer', 'logistics_provider', 'admin']
+        && data.verificationStatus in ['self_declared', 'pending', 'document_reviewed', 'verified']
+        && data.language in ['en', 'mr', 'hi', 'kn']
+        && isOptionalStr(data.district, 80)
+        && isOptionalStr(data.village, 100)
+        && isOptionalStr(data.businessName, 140)
+        && isOptionalStr(data.licenseRef, 80)
+        && isOptionalStr(data.representativeName, 120)
+        && data.roles is list && data.roles.size() >= 1 && data.roles.size() <= 7
+        && data.roles[0] is string
+        && data.buyerPreferences is map;
+    }
+
+    function isValidDirectory(data, userId) {
+      return data.uid == userId
+        && isNonEmptyStr(data.displayName, 120)
+        && isOptionalStr(data.organizationName, 140)
+        && isOptionalStr(data.district, 80)
+        && data.verificationStatus in ['self_declared', 'pending', 'document_reviewed', 'verified']
+        && data.roles is list && data.roles.size() >= 1 && data.roles.size() <= 7;
+    }
+
+    function isValidListing(data, listingId) {
+      return data.id == listingId
+        && isValidId(data.sellerId)
+        && isNonEmptyStr(data.sellerName, 120)
+        && isNonEmptyStr(data.sellerDistrict, 80)
+        && isNonEmptyStr(data.commodity, 80)
+        && data.category in ['vegetables', 'fruits', 'grains', 'institutional']
+        && isOptionalStr(data.variety, 80)
+        && data.grade in ['A+', 'A', 'B', 'FAQ']
+        && data.quantityUnit in ['kg', 'quintal', 'tonne']
+        && data.quantityValue is number && data.quantityValue > 0 && data.quantityValue <= 100000
+        && data.quantityQuintals is number && data.quantityQuintals > 0
+        && data.expectedTotalInr is number && data.expectedTotalInr > 0
+        && data.expectedPerQuintalInr is number && data.expectedPerQuintalInr > 0
+        && data.minimumAcceptableInr is number && data.minimumAcceptableInr >= 0
+        && data.listingType in ['farm_lot', 'bulk_lot', 'collective_lot']
+        && data.auctionStatus in ['DRAFT', 'SCHEDULED', 'OPEN', 'CLOSED', 'UNDER_REVIEW', 'ACCEPTED', 'EXPIRED', 'RESCHEDULED', 'CANCELLED']
+        && data.auctionType in ['forward', 'fixed_price', 'sealed_quotation']
+        && data.deliveryMode in ['farm_pickup', 'seller_delivery', 'negotiable']
+        && data.paymentPreference in ['immediate', 'within_48h', 'within_7d']
+        && data.highestBidAmountInr is number && data.highestBidAmountInr >= 0
+        && data.bidCount is int && data.bidCount >= 0
+        && data.interestedCount is int && data.interestedCount >= 0
+        && data.minBidIncrementInr is number && data.minBidIncrementInr >= 100;
+    }
+
+    function isValidBid(data, bidId, listingId) {
+      return data.id == bidId
+        && data.listingId == listingId
+        && isValidId(data.bidderId)
+        && isNonEmptyStr(data.bidderName, 120)
+        && data.amountInr is number && data.amountInr > 0
+        && data.pricePerQuintalInr is number && data.pricePerQuintalInr > 0
+        && data.deliveryMode in ['buyer_pickup', 'seller_delivery']
+        && data.estimatedSellerTransportCostInr is number && data.estimatedSellerTransportCostInr >= 0
+        && data.estimatedSellerHandlingCostInr is number && data.estimatedSellerHandlingCostInr >= 0
+        && data.paymentSchedule in ['immediate', 'within_48h', 'within_7d']
+        && isOptionalStr(data.qualityTerms, 300)
+        && isOptionalStr(data.note, 300)
+        && isNonEmptyStr(data.idempotencyKey, 128);
+    }
+
+    function isValidDeal(data, dealId) {
+      return data.id == dealId
+        && isValidId(data.listingId)
+        && isValidId(data.acceptedBidId)
+        && isValidId(data.sellerId)
+        && isValidId(data.buyerId)
+        && data.sellerId != data.buyerId
+        && data.agreedTotalInr is number && data.agreedTotalInr > 0
+        && data.quantityQuintals is number && data.quantityQuintals > 0
+        && data.estimatedNetProceedsInr is number && data.estimatedNetProceedsInr >= 0
+        && data.status in ['ACCEPTED', 'PICKUP_SCHEDULED', 'PICKED_UP', 'DELIVERED', 'ADJUSTMENT_PROPOSED', 'SETTLED', 'DISPUTED', 'CANCELLED']
+        && data.paymentStatus in ['PENDING', 'INITIATED', 'AWAITING_PROVIDER_CONFIRMATION', 'CONFIRMED', 'FAILED', 'REFUNDED']
+        && data.agreementSource == 'platform_confirmation_not_govt_cert'
+        && isNonEmptyStr(data.pickupCodeDisplay, 16);
+    }
+
+    function isValidInventoryBatch(data, batchId) {
+      return data.id == batchId
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.commodity, 80)
+        && data.category in ['vegetables', 'fruits', 'grains', 'institutional']
+        && data.grade in ['A+', 'A', 'B', 'FAQ']
+        && data.purchasedQuintals is number && data.purchasedQuintals > 0
+        && data.availableQuintals is number && data.availableQuintals >= 0
+        && data.reservedQuintals is number && data.reservedQuintals >= 0
+        && data.soldQuintals is number && data.soldQuintals >= 0
+        && data.wastageQuintals is number && data.wastageQuintals >= 0
+        && data.status in ['ACTIVE', 'RESERVED', 'EXHAUSTED'];
+    }
+
+    function isValidRfq(data, rfqId) {
+      return data.id == rfqId
+        && isValidId(data.buyerId)
+        && isNonEmptyStr(data.commodity, 80)
+        && data.grade in ['A+', 'A', 'B', 'FAQ']
+        && data.requiredQuintals is number && data.requiredQuintals > 0
+        && data.maxBudgetPerQuintalInr is number && data.maxBudgetPerQuintalInr >= 0
+        && data.status in ['OPEN', 'UNDER_REVIEW', 'AWARDED', 'CLOSED', 'CANCELLED']
+        && data.quoteCount is int && data.quoteCount >= 0;
+    }
+
+    function isValidQuote(data, quoteId, rfqId) {
+      return data.id == quoteId
+        && data.rfqId == rfqId
+        && isValidId(data.supplierId)
+        && data.quantityQuintals is number && data.quantityQuintals > 0
+        && data.pricePerQuintalInr is number && data.pricePerQuintalInr > 0
+        && data.transportCostInr is number && data.transportCostInr >= 0
+        && data.totalLandedCostInr is number && data.totalLandedCostInr > 0
+        && data.status in ['SUBMITTED', 'SHORTLISTED', 'AWARDED', 'REJECTED'];
+    }
+
+    function isValidNotification(data, notifId) {
+      return data.id == notifId
+        && isValidId(data.recipientId)
+        && isNonEmptyStr(data.title, 160)
+        && isOptionalStr(data.body, 500)
+        && data.read is bool;
+    }
+
+    function isValidDispute(data, disputeId) {
+      return data.id == disputeId
+        && isValidId(data.dealId)
+        && isValidId(data.reporterId)
+        && isNonEmptyStr(data.reason, 120)
+        && isOptionalStr(data.description, 1000)
+        && data.status in ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'];
+    }
+
+    function isValidAudit(data, logId) {
+      return data.id == logId
+        && isValidId(data.actorId)
+        && isNonEmptyStr(data.action, 100)
+        && isOptionalStr(data.summary, 400);
+    }
+
+    // /admins/{userId}
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // /users/{userId} - strictly isolated PII
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && (
+          isAdmin() || (
+            incoming().activeRole != 'admin'
+            && !('admin' in incoming().roles)
+            && incoming().verificationStatus in ['self_declared', 'pending']
+          )
+        );
+      allow update: if isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().activeRole != 'admin'
+            && !('admin' in incoming().roles)
+            && (
+              incoming().verificationStatus == existing().verificationStatus
+              || (existing().verificationStatus == 'self_declared' && incoming().verificationStatus == 'pending')
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'roles', 'activeRole', 'verificationStatus', 'language',
+              'state', 'district', 'taluka', 'pincode', 'village', 'businessName',
+              'licenseRef', 'representativeName', 'buyerPreferences', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // /directory/{userId} - non-PII public trading identity
+    match /directory/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidDirectory(incoming(), userId)
+        && (isAdmin() || incoming().verificationStatus in ['self_declared', 'pending']);
+      allow update: if isValidId(userId)
+        && isValidDirectory(incoming(), userId)
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().verificationStatus == existing().verificationStatus
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'organizationName', 'state', 'district', 'roles', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // /auctionWindows/{windowId}
+    match /auctionWindows/{windowId} {
+      allow get: if isValidId(windowId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update, delete: if isValidId(windowId) && isAdmin();
+    }
+
+    // /listings/{listingId}
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(listingId)
+        && isSignedIn()
+        && isValidListing(incoming(), listingId)
+        && (incoming().sellerId == request.auth.uid || isAdmin())
+        && incoming().bidCount == 0
+        && incoming().highestBidAmountInr == 0;
+      allow update: if isValidId(listingId)
+        && isSignedIn()
+        && isValidListing(incoming(), listingId)
+        && (
+          isAdmin() ||
+          // Seller updates own draft/scheduled/review listing or accepts an offer
+          (
+            existing().sellerId == request.auth.uid
+            && incoming().sellerId == existing().sellerId
+            && existing().auctionStatus != 'ACCEPTED'
+            && existing().auctionStatus != 'CANCELLED'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'auctionStatus', 'acceptedDealId', 'opensAtIso', 'closesAtIso',
+              'qualityNotes', 'packagingDetails', 'updatedAt'
+            ])
+          ) ||
+          // Buyer live bid atomic summary update (only higher bid on open auction, no self-bidding)
+          (
+            existing().sellerId != request.auth.uid
+            && existing().auctionStatus == 'OPEN'
+            && incoming().sellerId == existing().sellerId
+            && incoming().highestBidderId == request.auth.uid
+            && incoming().highestBidAmountInr > existing().highestBidAmountInr
+            && incoming().bidCount == existing().bidCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'highestBidAmountInr', 'highestBidId', 'highestBidderId', 'highestBidderName',
+              'bidCount', 'closesAtIso', 'antiSnipingExtensions', 'updatedAt'
+            ])
+          ) ||
+          // Watchlist interest counter increment/decrement
+          (
+            incoming().sellerId == existing().sellerId
+            && (incoming().interestedCount == existing().interestedCount + 1 || incoming().interestedCount == existing().interestedCount - 1)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['interestedCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() || (
+        isValidId(listingId) && isSignedIn() && existing().sellerId == request.auth.uid && existing().bidCount == 0
+      );
+
+      // Immutable Bids Subcollection
+      match /bids/{bidId} {
+        allow get: if isValidId(listingId) && isValidId(bidId) && isSignedIn();
+        allow list: if isValidId(listingId) && isSignedIn();
+        allow create: if isValidId(listingId)
+          && isValidId(bidId)
+          && isSignedIn()
+          && isValidBid(incoming(), bidId, listingId)
+          && incoming().bidderId == request.auth.uid
+          && get(/databases/$(database)/documents/listings/$(listingId)).data.sellerId != request.auth.uid
+          && get(/databases/$(database)/documents/listings/$(listingId)).data.auctionStatus == 'OPEN';
+        allow update, delete: if false;
+      }
+    }
+
+    // /watchlists/{watchId}
+    match /watchlists/{watchId} {
+      allow get: if isValidId(watchId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(watchId) && isSignedIn() && incoming().userId == request.auth.uid && isValidId(incoming().listingId);
+      allow delete: if isValidId(watchId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow update: if false;
+    }
+
+    // /deals/{dealId} - strictly participant-isolated, no client self-confirmed payments
+    match /deals/{dealId} {
+      allow get: if isValidId(dealId) && isSignedIn() && (
+        existing().sellerId == request.auth.uid || existing().buyerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.sellerId == request.auth.uid || resource.data.buyerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(dealId)
+        && isSignedIn()
+        && isValidDeal(incoming(), dealId)
+        && (incoming().sellerId == request.auth.uid || isAdmin())
+        && incoming().paymentStatus == 'PENDING'
+        && incoming().status == 'ACCEPTED';
+      allow update: if isValidId(dealId)
+        && isSignedIn()
+        && isValidDeal(incoming(), dealId)
+        && (
+          isAdmin() || (
+            (existing().sellerId == request.auth.uid || existing().buyerId == request.auth.uid)
+            && existing().status != 'SETTLED'
+            && existing().status != 'CANCELLED'
+            && incoming().sellerId == existing().sellerId
+            && incoming().buyerId == existing().buyerId
+            && incoming().listingId == existing().listingId
+            && incoming().acceptedBidId == existing().acceptedBidId
+            && incoming().paymentStatus != 'CONFIRMED'
+            && incoming().paymentStatus != 'REFUNDED'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'sellerAcknowledged', 'buyerAcknowledged', 'pickupVerifiedAtIso',
+              'actualWeightQuintals', 'weighmentNotes', 'adjustmentProposedTotalInr',
+              'adjustmentReason', 'adjustmentApprovedBySeller', 'adjustmentApprovedByBuyer',
+              'paymentStatus', 'paymentReferenceNote', 'agreementVersion', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // /inventoryBatches/{batchId}
+    match /inventoryBatches/{batchId} {
+      allow get: if isValidId(batchId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(batchId)
+        && isSignedIn()
+        && isValidInventoryBatch(incoming(), batchId)
+        && (incoming().ownerId == request.auth.uid || isAdmin());
+      allow update: if isValidId(batchId)
+        && isSignedIn()
+        && isValidInventoryBatch(incoming(), batchId)
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().ownerId == existing().ownerId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'availableQuintals', 'reservedQuintals', 'soldQuintals', 'wastageQuintals',
+              'handlingAndStorageCostInr', 'warehouseLocation', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // /rfqs/{rfqId}
+    match /rfqs/{rfqId} {
+      allow get: if isValidId(rfqId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(rfqId)
+        && isSignedIn()
+        && isValidRfq(incoming(), rfqId)
+        && (incoming().buyerId == request.auth.uid || isAdmin());
+      allow update: if isValidId(rfqId)
+        && isSignedIn()
+        && isValidRfq(incoming(), rfqId)
+        && (
+          isAdmin() || (
+            existing().buyerId == request.auth.uid
+            && incoming().buyerId == existing().buyerId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'awardedQuoteId', 'updatedAt'])
+          ) || (
+            incoming().buyerId == existing().buyerId
+            && incoming().quoteCount == existing().quoteCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['quoteCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+
+      match /quotes/{quoteId} {
+        allow get: if isValidId(rfqId) && isValidId(quoteId) && isSignedIn() && (
+          existing().supplierId == request.auth.uid ||
+          get(/databases/$(database)/documents/rfqs/$(rfqId)).data.buyerId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isValidId(rfqId) && isSignedIn() && (
+          resource.data.supplierId == request.auth.uid ||
+          get(/databases/$(database)/documents/rfqs/$(rfqId)).data.buyerId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isValidId(rfqId)
+          && isValidId(quoteId)
+          && isSignedIn()
+          && isValidQuote(incoming(), quoteId, rfqId)
+          && incoming().supplierId == request.auth.uid
+          && get(/databases/$(database)/documents/rfqs/$(rfqId)).data.buyerId != request.auth.uid
+          && get(/databases/$(database)/documents/rfqs/$(rfqId)).data.status == 'OPEN';
+        allow update: if isValidId(rfqId)
+          && isValidId(quoteId)
+          && isSignedIn()
+          && isValidQuote(incoming(), quoteId, rfqId)
+          && (
+            isAdmin() || (
+              get(/databases/$(database)/documents/rfqs/$(rfqId)).data.buyerId == request.auth.uid
+              && incoming().supplierId == existing().supplierId
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+        allow delete: if false;
+      }
+    }
+
+    // /notifications/{notifId} - require authenticated sender attribution (no anonymous spoofing)
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && isSignedIn() && (existing().recipientId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.recipientId == request.auth.uid || isAdmin());
+      allow create: if isValidId(notifId) && isSignedIn() && isValidNotification(incoming(), notifId)
+        && (
+          isAdmin()
+          || incoming().recipientId == request.auth.uid
+          || (
+            'senderId' in incoming() && incoming().senderId == request.auth.uid
+            && incoming().type in ['NEW_HIGH_BID', 'OUTBID_ALERT', 'OFFER_ACCEPTED', 'TRANSPORT_QUOTE', 'COLLECTIVE_JOIN', 'DISPUTE_OPENED', 'RFQ_QUOTE']
+          )
+        );
+      allow update: if isValidId(notifId)
+        && isSignedIn()
+        && isValidNotification(incoming(), notifId)
+        && (
+          isAdmin() || (
+            existing().recipientId == request.auth.uid
+            && incoming().recipientId == existing().recipientId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+          )
+        );
+      allow delete: if isValidId(notifId) && isSignedIn() && (existing().recipientId == request.auth.uid || isAdmin());
+    }
+
+    // /disputes/{disputeId}
+    match /disputes/{disputeId} {
+      allow get: if isValidId(disputeId) && isSignedIn() && (
+        existing().reporterId == request.auth.uid || existing().respondentId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.reporterId == request.auth.uid || resource.data.respondentId == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(disputeId)
+        && isSignedIn()
+        && isValidDispute(incoming(), disputeId)
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'OPEN';
+      allow update: if isValidId(disputeId) && isAdmin() && isValidDispute(incoming(), disputeId);
+      allow delete: if false;
+    }
+
+    // /auditLogs/{logId} - append-only
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId) && isSignedIn() && isValidAudit(incoming(), logId) && incoming().actorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // /platformConfig/{configId}
+    match /platformConfig/{configId} {
+      allow get: if isValidId(configId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update, delete: if isValidId(configId) && isAdmin();
+    }
+
+    // /marketObservations/{obsId} - external govt reference data (admin write only)
+    match /marketObservations/{obsId} {
+      allow get: if isValidId(obsId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update, delete: if isValidId(obsId) && isAdmin();
+    }
+
+    // /marketAlerts/{alertId} - user-scoped price alerts
+    match /marketAlerts/{alertId} {
+      allow get: if isValidId(alertId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(alertId)
+        && isSignedIn()
+        && incoming().userId == request.auth.uid
+        && isNonEmptyStr(incoming().commodity, 80)
+        && incoming().targetModalPerQuintalInr is number && incoming().targetModalPerQuintalInr > 0
+        && incoming().condition in ['above', 'below']
+        && incoming().active is bool;
+      allow update: if isValidId(alertId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'targetModalPerQuintalInr', 'condition']);
+      allow delete: if isValidId(alertId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // /deviceTokens/{tokenId} - FCM device push token registry scoped to owner
+    match /deviceTokens/{tokenId} {
+      allow get: if isValidId(tokenId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(tokenId)
+        && isSignedIn()
+        && incoming().userId == request.auth.uid
+        && isNonEmptyStr(incoming().token, 512)
+        && incoming().enabled is bool;
+      allow update: if isValidId(tokenId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'token', 'updatedAt']);
+      allow delete: if isValidId(tokenId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // /notificationOutbox/{outboxId} - transactional alert deduplication & delivery tracking (owner or verified sender)
+    match /notificationOutbox/{outboxId} {
+      allow get: if isValidId(outboxId) && isSignedIn() && (existing().recipientId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.recipientId == request.auth.uid || isAdmin());
+      allow create: if isValidId(outboxId)
+        && isSignedIn()
+        && isValidId(incoming().recipientId)
+        && isNonEmptyStr(incoming().dedupKey, 160)
+        && isNonEmptyStr(incoming().title, 160)
+        && incoming().status in ['queued', 'delivered_in_app', 'push_pending_vapid', 'failed']
+        && (isAdmin() || incoming().recipientId == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // /marketFavorites/{favId} - user-scoped starred commodity + APMC pairs
+    match /marketFavorites/{favId} {
+      allow get: if isValidId(favId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(favId)
+        && isSignedIn()
+        && incoming().userId == request.auth.uid
+        && isNonEmptyStr(incoming().commodity, 80)
+        && isNonEmptyStr(incoming().market, 120)
+        && isOptionalStr(incoming().district, 80)
+        && isNonEmptyStr(incoming().label, 180);
+      allow update: if false;
+      allow delete: if isValidId(favId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // /smartSellDecisions/{decisionId} - user-scoped saved Smart Sell snapshots & outcomes
+    match /smartSellDecisions/{decisionId} {
+      allow get: if isValidId(decisionId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(decisionId)
+        && isSignedIn()
+        && incoming().userId == request.auth.uid
+        && isNonEmptyStr(incoming().commodity, 80)
+        && isNonEmptyStr(incoming().recommendedMarket, 120)
+        && incoming().quantityQuintals is number && incoming().quantityQuintals > 0
+        && incoming().estimatedNetRevenueInr is number
+        && incoming().action in ['SELL_NOW', 'HOLD', 'COMPARE_LOCALLY', 'INSUFFICIENT_DATA'];
+      allow update: if isValidId(decisionId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'actualSaleTotalInr', 'actualMarketName', 'outcomeNotes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(decisionId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // /transportRequests/{reqId} - Pan-India logistics requests & carrier quotes
+    match /transportRequests/{reqId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(reqId)
+        && isSignedIn()
+        && incoming().id == reqId
+        && incoming().requesterId == request.auth.uid
+        && isNonEmptyStr(incoming().commodity, 80)
+        && incoming().quantityQuintals is number && incoming().quantityQuintals > 0
+        && incoming().status == 'REQUESTED';
+      allow update: if isValidId(reqId)
+        && isSignedIn()
+        && (
+          isAdmin()
+          || (
+            existing().requesterId == request.auth.uid
+            && incoming().requesterId == existing().requesterId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'acceptedQuoteId', 'acceptedProviderId', 'acceptedProviderName', 'quoteCount', 'updatedAt'
+            ])
+          )
+          || (
+            existing().status in ['REQUESTED', 'QUOTED']
+            && incoming().requesterId == existing().requesterId
+            && incoming().quoteCount == existing().quoteCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'quoteCount', 'updatedAt'])
+          )
+          || (
+            'acceptedProviderId' in existing() && existing().acceptedProviderId == request.auth.uid
+            && incoming().requesterId == existing().requesterId
+            && incoming().status in ['IN_TRANSIT', 'DELIVERED']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() || (isSignedIn() && existing().requesterId == request.auth.uid && existing().status == 'REQUESTED');
+
+      match /quotes/{quoteId} {
+        allow get, list: if isValidId(reqId) && isSignedIn() && (
+          resource.data.providerId == request.auth.uid
+          || get(/databases/$(database)/documents/transportRequests/$(reqId)).data.requesterId == request.auth.uid
+          || isAdmin()
+        );
+        allow create: if isValidId(reqId)
+          && isValidId(quoteId)
+          && isSignedIn()
+          && incoming().id == quoteId
+          && incoming().requestId == reqId
+          && incoming().providerId == request.auth.uid
+          && incoming().quotedCostInr is number && incoming().quotedCostInr > 0
+          && get(/databases/$(database)/documents/transportRequests/$(reqId)).data.requesterId != request.auth.uid
+          && incoming().status == 'SUBMITTED';
+        allow update: if isValidId(reqId)
+          && isSignedIn()
+          && (
+            isAdmin()
+            || (
+              get(/databases/$(database)/documents/transportRequests/$(reqId)).data.requesterId == request.auth.uid
+              && incoming().providerId == existing().providerId
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+        allow delete: if false;
+      }
+    }
+
+    // /collectivePools/{poolId} - Consent-gated farmer collective / FPO selling pools
+    match /collectivePools/{poolId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(poolId)
+        && isSignedIn()
+        && incoming().id == poolId
+        && incoming().organizerId == request.auth.uid
+        && isNonEmptyStr(incoming().commodity, 80)
+        && incoming().targetQuintals is number && incoming().targetQuintals > 0
+        && incoming().committedQuintals is number && incoming().committedQuintals >= 0
+        && incoming().status == 'FORMING';
+      allow update: if isValidId(poolId)
+        && isSignedIn()
+        && (
+          isAdmin()
+          || (
+            existing().organizerId == request.auth.uid
+            && incoming().organizerId == existing().organizerId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'publishedListingId', 'committedQuintals', 'memberCount', 'updatedAt'
+            ])
+          )
+          || (
+            existing().status in ['FORMING', 'READY']
+            && incoming().organizerId == existing().organizerId
+            && incoming().committedQuintals > existing().committedQuintals
+            && incoming().memberCount == existing().memberCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'committedQuintals', 'memberCount', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() || (isSignedIn() && existing().organizerId == request.auth.uid && existing().memberCount == 0);
+
+      match /contributions/{contribId} {
+        allow get, list: if isValidId(poolId) && isSignedIn();
+        allow create: if isValidId(poolId)
+          && isValidId(contribId)
+          && isSignedIn()
+          && incoming().id == contribId
+          && incoming().poolId == poolId
+          && incoming().farmerId == request.auth.uid
+          && incoming().consentGiven == true
+          && incoming().quantityQuintals is number && incoming().quantityQuintals > 0;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // /complianceConfigs/{stateCode} - Pan-India state trading compliance policies
+    match /complianceConfigs/{stateCode} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isValidId(stateCode) && isAdmin();
+    }
+  }
+}

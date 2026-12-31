@@ -1,0 +1,296 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account, multi-role memberships, business verification metadata, and buyer matching preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "activeRole": { "type": "string", "enum": ["farmer", "trader", "commission_agent", "fpo", "institutional_buyer", "logistics_provider", "admin"] },
+        "verificationStatus": { "type": "string", "enum": ["self_declared", "pending", "document_reviewed", "verified"] },
+        "language": { "type": "string", "enum": ["en", "mr", "hi", "kn"] },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "village": { "type": "string", "maxLength": 100 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "licenseRef": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["uid", "displayName", "activeRole", "verificationStatus", "language", "district"]
+    },
+    "DirectoryEntry": {
+      "title": "Public Directory Entry",
+      "description": "Non-PII trading identity card visible to authenticated participants.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "organizationName": { "type": "string", "maxLength": 140 },
+        "district": { "type": "string", "maxLength": 80 },
+        "verificationStatus": { "type": "string", "enum": ["self_declared", "pending", "document_reviewed", "verified"] }
+      },
+      "required": ["uid", "displayName", "district", "verificationStatus"]
+    },
+    "AuctionWindow": {
+      "title": "Auction Window",
+      "description": "Configurable trading schedule window defined in IST and persisted server-side.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["vegetables", "fruits", "grains", "institutional"] },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "name", "category", "active"]
+    },
+    "CropListing": {
+      "title": "Crop Listing",
+      "description": "Farmer or trader bulk crop lot with authoritative auction window state and zero exposed PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sellerDistrict": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "commodity": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["vegetables", "fruits", "grains", "institutional"] },
+        "variety": { "type": "string", "maxLength": 80 },
+        "grade": { "type": "string", "enum": ["A+", "A", "B", "FAQ"] },
+        "quantityUnit": { "type": "string", "enum": ["kg", "quintal", "tonne"] },
+        "listingType": { "type": "string", "enum": ["farm_lot", "bulk_lot", "collective_lot"] },
+        "auctionStatus": { "type": "string", "enum": ["DRAFT", "SCHEDULED", "OPEN", "CLOSED", "UNDER_REVIEW", "ACCEPTED", "EXPIRED", "RESCHEDULED", "CANCELLED"] },
+        "auctionType": { "type": "string", "enum": ["forward", "fixed_price", "sealed_quotation"] }
+      },
+      "required": ["id", "sellerId", "commodity", "category", "grade", "quantityUnit", "listingType", "auctionStatus"]
+    },
+    "Bid": {
+      "title": "Live Bid",
+      "description": "Immutable bid submitted by an authorized buyer against a crop listing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bidderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amountInr": { "type": "number" },
+        "deliveryMode": { "type": "string", "enum": ["buyer_pickup", "seller_delivery"] },
+        "paymentSchedule": { "type": "string", "enum": ["immediate", "within_48h", "within_7d"] }
+      },
+      "required": ["id", "listingId", "bidderId", "amountInr", "deliveryMode", "paymentSchedule"]
+    },
+    "Deal": {
+      "title": "Accepted Deal",
+      "description": "Immutable deal confirmation record with pickup pass, adjustment consent, and payment status tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["ACCEPTED", "PICKUP_SCHEDULED", "PICKED_UP", "DELIVERED", "ADJUSTMENT_PROPOSED", "SETTLED", "DISPUTED", "CANCELLED"] },
+        "paymentStatus": { "type": "string", "enum": ["PENDING", "INITIATED", "AWAITING_PROVIDER_CONFIRMATION", "CONFIRMED", "FAILED", "REFUNDED"] }
+      },
+      "required": ["id", "listingId", "sellerId", "buyerId", "status", "paymentStatus"]
+    },
+    "InventoryBatch": {
+      "title": "Inventory Batch",
+      "description": "Trader or FPO inventory ledger batch with non-negative stock and lot traceability.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "commodity": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["ACTIVE", "RESERVED", "EXHAUSTED"] }
+      },
+      "required": ["id", "ownerId", "commodity", "status"]
+    },
+    "InstitutionalRfq": {
+      "title": "Institutional RFQ",
+      "description": "Reverse procurement request published by institutional buyers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "commodity": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["OPEN", "UNDER_REVIEW", "AWARDED", "CLOSED", "CANCELLED"] }
+      },
+      "required": ["id", "buyerId", "commodity", "status"]
+    },
+    "RfqQuote": {
+      "title": "RFQ Supply Quote",
+      "description": "Supplier quotation responding to an institutional reverse procurement RFQ.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rfqId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "SHORTLISTED", "AWARDED", "REJECTED"] }
+      },
+      "required": ["id", "rfqId", "supplierId", "status"]
+    },
+    "NotificationItem": {
+      "title": "Notification",
+      "description": "Event-driven in-app alert scoped to one recipient.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "maxLength": 500 },
+        "read": { "type": "boolean" }
+      },
+      "required": ["id", "recipientId", "title", "read"]
+    },
+    "WatchlistItem": {
+      "title": "Watchlist Entry",
+      "description": "Buyer follow/interest record for a crop lot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": ["id", "userId", "listingId"]
+    },
+    "DisputeRecord": {
+      "title": "Dispute",
+      "description": "Dispute case submitted by a deal participant for administrative review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dealId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["OPEN", "UNDER_REVIEW", "RESOLVED", "DISMISSED"] }
+      },
+      "required": ["id", "dealId", "reporterId", "status"]
+    },
+    "AuditLog": {
+      "title": "Audit Event",
+      "description": "Append-only operational audit record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 100 }
+      },
+      "required": ["id", "actorId", "action"]
+    },
+    "PlatformConfig": {
+      "title": "Platform Config",
+      "description": "Admin-controlled feature flags with monetization and external adapters disabled by default.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "monetizationEnabled": { "type": "boolean" },
+        "realPaymentsEnabled": { "type": "boolean" }
+      },
+      "required": ["id", "monetizationEnabled", "realPaymentsEnabled"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles with PII isolation."
+    },
+    "/directory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryEntry" },
+      "description": "Public non-PII trading identity cards."
+    },
+    "/admins/{userId}": {
+      "schema": { "type": "object" },
+      "description": "Trusted administrator membership registry."
+    },
+    "/auctionWindows/{windowId}": {
+      "schema": { "$ref": "#/entities/AuctionWindow" },
+      "description": "Configurable IST auction schedule windows."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/CropListing" },
+      "description": "Farmer and bulk crop lots with authoritative auction lifecycle."
+    },
+    "/listings/{listingId}/bids/{bidId}": {
+      "schema": { "$ref": "#/entities/Bid" },
+      "description": "Immutable live bid stream for each crop listing."
+    },
+    "/watchlists/{watchId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "Buyer follow and interest records."
+    },
+    "/deals/{dealId}": {
+      "schema": { "$ref": "#/entities/Deal" },
+      "description": "Immutable accepted deals with pickup verification and payment tracking."
+    },
+    "/inventoryBatches/{batchId}": {
+      "schema": { "$ref": "#/entities/InventoryBatch" },
+      "description": "Trader and FPO inventory ledger batches."
+    },
+    "/rfqs/{rfqId}": {
+      "schema": { "$ref": "#/entities/InstitutionalRfq" },
+      "description": "Institutional buyer reverse procurement RFQs."
+    },
+    "/rfqs/{rfqId}/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/RfqQuote" },
+      "description": "Supply quotations against institutional RFQs."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Recipient-scoped notification center items."
+    },
+    "/disputes/{disputeId}": {
+      "schema": { "$ref": "#/entities/DisputeRecord" },
+      "description": "Transaction dispute queue for administrative review."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only security and operations audit logs."
+    },
+    "/platformConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Platform feature flags and disabled monetization defaults."
+    },
+    "/marketObservations/{obsId}": {
+      "schema": { "type": "object" },
+      "description": "Validated external government market observations separated from live deals."
+    },
+    "/marketAlerts/{alertId}": {
+      "schema": { "type": "object" },
+      "description": "User-configured commodity price watchlist alerts."
+    },
+    "/deviceTokens/{tokenId}": {
+      "schema": { "type": "object" },
+      "description": "User-registered FCM browser/PWA push notification tokens."
+    },
+    "/notificationOutbox/{outboxId}": {
+      "schema": { "type": "object" },
+      "description": "Transactional notification outbox records for deduplication and retry tracking."
+    },
+    "/marketFavorites/{favId}": {
+      "schema": { "type": "object" },
+      "description": "User-pinned favorite commodity and APMC market pairs."
+    },
+    "/smartSellDecisions/{decisionId}": {
+      "schema": { "type": "object" },
+      "description": "User-saved Smart Sell recommendations and actual recorded sale outcomes."
+    },
+    "/transportRequests/{reqId}": {
+      "schema": { "type": "object" },
+      "description": "Pan-India logistics transport requests linking verified vehicle estimates with carrier quotes."
+    },
+    "/transportRequests/{reqId}/quotes/{quoteId}": {
+      "schema": { "type": "object" },
+      "description": "Carrier quotations scoped to requester and quoting provider."
+    },
+    "/collectivePools/{poolId}": {
+      "schema": { "type": "object" },
+      "description": "Consent-gated farmer collective / FPO selling pools preventing double allocation."
+    },
+    "/collectivePools/{poolId}/contributions/{contribId}": {
+      "schema": { "type": "object" },
+      "description": "Immutable farmer lot contributions with explicit consent tracking and ownership shares."
+    },
+    "/complianceConfigs/{stateCode}": {
+      "schema": { "type": "object" },
+      "description": "Administrator-managed Pan-India state compliance rules and licensing policies."
+    }
+  }
+}

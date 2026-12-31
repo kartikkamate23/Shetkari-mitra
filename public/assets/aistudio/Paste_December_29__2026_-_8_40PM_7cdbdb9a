@@ -1,0 +1,959 @@
+# SHETKARI MITRA — PAN-INDIA REAL-TIME AGRICULTURAL TRADE NETWORK
+
+Act as a senior solution architect, full-stack engineer, distributed systems engineer, cybersecurity engineer, agricultural marketplace domain expert, UI/UX designer, QA engineer and DevOps engineer.
+
+Transform my existing Shetkari Mitra Live Trade Network into a secure, scalable, production-oriented, real-time agricultural trading platform for India.
+
+This is an independent new platform. Do not merge it with my older Shetkari Mitra farming advisory application.
+
+## 1. Primary Objective
+
+Build a unified agricultural trading ecosystem connecting:
+
+- Farmers
+- Traders
+- Farmer Producer Organizations (FPOs)
+- Commission agents
+- Wholesalers
+- Retailers
+- Food processing companies
+- Exporters
+- Institutional buyers
+- Logistics providers
+- Administrators
+
+Support the complete agricultural trading lifecycle:
+
+Crop discovery → Listing → Buyer matching → Auction → Live bidding → Deal acceptance → Transportation → Quality and quantity verification → Delivery → Payment reconciliation → Reputation.
+
+The platform must support all 28 Indian states and 8 Union Territories, without Maharashtra-specific hardcoding.
+
+Do not create only a visual demonstration. Every implemented feature must have functioning backend logic, persistent database records, authorization, validations, error handling and testing.
+
+## 2. Audit the Existing Platform First
+
+Before modifying any code:
+
+- Inspect the complete existing codebase.
+- Understand the current React, TypeScript, Express, Firebase Authentication, Firestore and Gemini architecture.
+- Identify existing features, database collections, APIs, routes, indexes and security rules.
+- Verify currently connected integrations.
+- Preserve all working functionality and existing user data.
+- Identify mock data, incomplete features, insecure endpoints and scalability bottlenecks.
+- Remove unnecessary duplication without breaking existing workflows.
+
+Reuse the existing AGMARKNET_API_KEY securely.
+
+Never expose API keys, credentials, authentication tokens or private configuration in frontend code.
+
+Do not create another Firebase project or introduce paid infrastructure without my approval.
+
+## 3. Real-Time Architecture
+
+Implement an event-driven architecture with server-authoritative business logic.
+
+Use Firestore real-time listeners where appropriate for:
+
+- Live auctions
+- Current bids
+- Highest eligible bids
+- Auction status
+- Recommended deals
+- Notifications
+- Accepted deals
+- Pickup and delivery updates
+- Payment status
+- Procurement requests
+- Inventory updates
+
+Use secure backend endpoints for sensitive business operations.
+
+Critical operations including bid placement, auction closure, deal acceptance, inventory reservation, payment confirmation and dispute resolution must be validated on the server.
+
+Implement:
+
+- Atomic database transactions
+- Idempotency keys
+- Optimistic concurrency control
+- Server-generated timestamps
+- Reliable event processing
+- Retry policies with exponential backoff
+- Deduplication
+- Connection recovery
+- Bounded real-time subscriptions
+- Pagination
+- Indexed queries
+- Cache invalidation
+- Reconciliation jobs
+- Structured audit logs
+
+Avoid polling when real-time subscriptions are appropriate.
+
+Do not subscribe every user to the entire national trading database.
+
+Scope subscriptions to authorized users, relevant auctions, geographic preferences and crop interests.
+
+Show connection status as Live, Reconnecting or Offline.
+
+Never display an auction action as successfully completed until the server confirms it.
+
+## 4. Pan-India Geographic Intelligence
+
+Build a centralized, maintainable geographic master.
+
+Support:
+
+- State and Union Territory
+- District
+- Taluka, tehsil or block where applicable
+- Village
+- PIN code
+- Market location
+- Farm location
+- Delivery location
+- Verified geographic coordinates
+
+Use stable geographic identifiers and verified reference data.
+
+Provide dependent location selectors and intelligent search.
+
+Allow users to discover:
+
+- Nearby trades
+- District-level trades
+- State-level trades
+- Interstate trades
+- All-India trades
+
+Provide manual location selection when GPS permission is unavailable.
+
+Clearly distinguish verified locations from estimated ones.
+
+Do not claim complete national market coverage unless verified using actual data.
+
+## 5. Real AGMARKNET Market Intelligence
+
+Use my existing AGMARKNET_API_KEY to integrate official market-price observations from data.gov.in.
+
+Use the appropriate official resource and verify its current API schema, access limits, available fields and supported geographic coverage.
+
+Ingest and normalize:
+
+- State
+- District
+- APMC or market
+- Commodity
+- Variety
+- Grade, if available
+- Minimum price
+- Maximum price
+- Modal price
+- Observation date
+- Source
+- Data freshness
+- Arrival quantity only when actually available
+
+Implement scheduled ingestion, pagination, deduplication, historical storage, anomaly detection and retry handling.
+
+Maintain separate data classifications:
+
+1. Official mandi reference prices
+2. Live bids generated on our platform
+3. Completed transaction prices on our platform
+4. Estimated or model-derived insights
+
+Never mix these classifications.
+
+AGMARKNET observations are reference prices with their own update frequency. Do not present them as second-by-second executable trading prices.
+
+Display last successful synchronization and observation dates.
+
+Do not create fake mandi rates, arrivals, historical prices or government transactions.
+
+Integrate e-NAM, MSAMB and other authorized data sources only when legal access and documented integration methods are available.
+
+## 6. Intelligent Crop Lot Listing
+
+Allow sellers to publish agricultural lots through a simple guided interface.
+
+Collect:
+
+- Crop name
+- Variety
+- Grade
+- Available quantity
+- Quantity unit
+- Expected price per unit or total lot price
+- Minimum acceptable price, if desired
+- Harvest date
+- Available pickup date
+- Farm or warehouse location
+- Crop photographs and videos
+- Quality parameters
+- Packaging details
+- Pickup or delivery preference
+- Partial purchase permission
+- Auction date and preferred trading window
+
+Support kg, quintal, tonne and other explicitly defined units.
+
+Automatically normalize quantities and calculate total lot value without rounding errors.
+
+Provide reference mandi-price comparisons.
+
+Add AI-assisted listing creation using images and voice, but require seller verification of all inferred details.
+
+Save incomplete listings as drafts.
+
+Display only approximate public pickup locations until a legitimate deal is confirmed.
+
+## 7. Scheduled National Trading Windows
+
+Create a configurable Trading Window Management System.
+
+Illustrative trading schedule:
+
+- Morning: 7:00 AM–10:00 AM IST
+- Afternoon: 12:00 PM–3:00 PM IST
+- Evening: 5:00 PM–8:00 PM IST
+
+These timings must be administrator-configurable, not hardcoded.
+
+Allow different trading windows by:
+
+- Commodity
+- State
+- Region
+- Market category
+- Buyer type
+- Demand
+- Seller preference
+
+Support scheduled auctions, upcoming auctions, active auctions and completed auction history.
+
+Auction status must follow a controlled lifecycle:
+
+DRAFT → SCHEDULED → LIVE → CLOSING → AWAITING_SELLER_DECISION → ACCEPTED / EXPIRED / CANCELLED.
+
+Use server time instead of browser time for eligibility and bid acceptance.
+
+Implement reliable scheduled opening and closing with backend reconciliation.
+
+Users must not be able to place bids outside eligible trading windows.
+
+## 8. Advanced Real-Time Auction Engine
+
+Build an interactive Live Auction Room.
+
+Show:
+
+- Crop images
+- Quantity and quality
+- Starting price
+- Current highest bid
+- Minimum bid increment
+- Eligible bid count
+- Auction countdown
+- Mandi benchmark
+- Bid history
+- Pickup or delivery terms
+- Seller's estimated net proceeds
+- Live connection status
+
+Support:
+
+- Forward auctions
+- Private invitation auctions
+- Open auctions
+- Fixed-price listings
+- Counteroffers
+- Partial quantity bidding where enabled
+- Optional reserve prices
+
+Implement atomic, server-side bid placement.
+
+Verify every bid for:
+
+- Authenticated participant
+- Authorized trading role
+- Auction eligibility
+- Auction status
+- Server time
+- Valid quantity
+- Valid price
+- Minimum increment
+- Available inventory
+- Self-bidding restrictions
+- Relevant state compliance requirements
+
+Prevent:
+
+- Duplicate bids caused by retries
+- Race conditions
+- Unauthorized bidding
+- Manipulated timestamps
+- Client-side price tampering
+- Artificial bidding
+- Duplicate acceptance
+- Overselling
+- Auction manipulation
+
+Implement configurable anti-sniping extensions when eligible bids arrive shortly before closing.
+
+Set a maximum extension duration.
+
+Use deterministic tie-breaking rules based on valid bid value and server acceptance order.
+
+Provide real-time notifications when a user is outbid.
+
+The farmer must retain final control over accepting or rejecting an offer.
+
+Do not automatically accept the highest bid unless an explicitly configured, authorized seller policy allows it.
+
+## 9. Intelligent Buyer-Seller Matching
+
+Build a deterministic recommendation engine that matches agricultural lots with relevant buyers.
+
+Consider:
+
+- Crop preferences
+- Required quantity
+- Quality and grade requirements
+- Delivery region
+- Distance
+- Expected price
+- Purchasing capacity
+- Buyer verification
+- Historical completion rate
+- Pickup availability
+- Delivery requirements
+- Trading window
+- Applicable trading restrictions
+
+Create dedicated sections:
+
+- Recommended Deals
+- Buyers Interested in Your Crop
+- High Demand Commodities
+- Nearby Opportunities
+- Upcoming Auctions
+- Institutional Procurement Opportunities
+
+Show clear reasons for each recommendation.
+
+Do not invent buyers, buyer demand or recommendation scores unsupported by platform data.
+
+## 10. Smart Notification and Alert System
+
+Develop a reliable, event-driven notification service.
+
+Notify relevant participants when:
+
+- A matching crop lot is published
+- An interested auction is scheduled
+- An auction is about to begin
+- An auction goes live
+- A new eligible bid arrives
+- A buyer is outbid
+- A trading window is closing
+- A farmer accepts an offer
+- Pickup is scheduled
+- Delivery is confirmed
+- Payment is updated
+- A dispute requires attention
+- A relevant procurement request is published
+
+Support:
+
+- Real-time in-app notifications
+- Web push notifications with consent
+- Optional email
+- Optional SMS
+- Optional WhatsApp integration
+
+Use notification preferences based on state, district, commodity, quantity and price.
+
+Allow users to subscribe to watchlists and configure quiet hours.
+
+Implement duplicate prevention, delivery tracking and retry handling.
+
+Do not send real SMS, WhatsApp messages or paid notifications until the necessary credentials and user consent are configured.
+
+## 11. Smart Sell and Net Profit Intelligence
+
+Do not rank offers only by the highest quoted price.
+
+Calculate:
+
+Gross Sale Value
+− Transportation
+− Loading and Unloading
+− Packaging
+− Applicable Commission or Market Fees
+− Storage Cost
+− Estimated Wastage
+− Other Disclosed Charges
+= Estimated Net Proceeds
+
+Compare farm pickup and seller delivery separately.
+
+Display:
+
+- Highest Gross Offer
+- Highest Estimated Net Proceeds
+- Lowest Transportation Cost
+- Nearest Eligible Buyer
+- Verified Buyer Status
+- Fastest Expected Pickup
+
+Explain calculation assumptions transparently.
+
+Allow the farmer to override transport and cost estimates.
+
+Do not guarantee profits.
+
+## 12. Smart Transport and Logistics Network
+
+Connect farmers, traders, buyers and verified logistics providers.
+
+Support:
+
+- Two-wheeler for suitable small agricultural loads
+- Car where legally and practically suitable
+- Mini pickup
+- Tractor and trolley
+- Light commercial vehicle
+- Medium truck
+- Heavy truck
+- Refrigerated vehicle
+- Other cargo vehicles
+
+Provide intelligent vehicle recommendations based on actual cargo weight, dimensions, vehicle capacity, distance, road accessibility and commodity requirements.
+
+Add searchable vehicle make and model selection with manual-entry fallback.
+
+Use verified specifications when available.
+
+Clearly label estimated mileage and transport costs.
+
+Never recommend overloading or unsuitable vehicle usage.
+
+Allow logistics providers to submit transport quotations.
+
+Support:
+
+Transport request → Quote → Selection → Pickup scheduling → In transit → Delivery confirmation.
+
+Add optional consent-based GPS tracking when supported.
+
+Do not simulate vehicle movement as real tracking.
+
+## 13. Farmer Collective Selling
+
+Create a Group Selling feature for small and marginal farmers.
+
+Allow several farmers growing the same crop to combine compatible lots into a larger commercial offer.
+
+Include:
+
+- Group formation
+- Commodity and grade compatibility
+- Quantity contribution
+- Individual ownership records
+- Common collection point
+- Collective auction
+- Transparent proceeds allocation
+- Individual farmer transaction receipts
+
+Prevent double allocation of inventory.
+
+Require consent from each farmer before committing their quantity.
+
+Support FPO-managed aggregation and direct procurement.
+
+## 14. Institutional B2B Procurement and Reverse Auctions
+
+Allow institutional buyers to publish procurement requirements.
+
+Example:
+
+A food processing company requires 500 tonnes of onions at a specified quality, location and delivery date.
+
+Eligible farmers, traders and FPOs can submit quotations.
+
+Collect:
+
+- Required commodity
+- Quantity
+- Quality specification
+- Target delivery location
+- Delivery deadline
+- Packaging requirements
+- Payment terms
+- Minimum supplier qualification
+- Partial fulfillment allowance
+
+Compare RFQ quotations based on:
+
+- Price
+- Landed cost
+- Available quantity
+- Quality
+- Supplier reputation
+- Delivery capacity
+
+Support multiple supplier allocations when allowed.
+
+Create a dedicated inventory ledger for traders and FPOs.
+
+Prevent speculative or unverified inventory from being presented as physically confirmed stock.
+
+## 15. Digital Deal Passport
+
+After accepting a deal, create a permanent, uniquely identifiable transaction record.
+
+Include:
+
+- Unique deal ID
+- Seller and buyer references
+- Commodity
+- Confirmed quantity
+- Agreed price
+- Total transaction value
+- Pickup and delivery responsibilities
+- Applicable charges
+- Payment terms
+- Acceptance timestamp
+- Quality verification status
+- Delivery evidence
+- Payment reconciliation status
+- Dispute status
+- Audit history
+
+Generate a downloadable deal confirmation PDF with a verifiable QR code.
+
+Clearly label platform-generated receipts as private commercial confirmations, not government-issued documents or regulated invoices unless appropriate requirements are met.
+
+Keep accepted terms immutable.
+
+Any quantity, quality or price adjustment must require approval from both parties and create a versioned audit entry.
+
+Restrict verification access to authorized participants.
+
+## 16. Pickup, Quality and Delivery Verification
+
+Implement a secure physical fulfillment workflow.
+
+Include:
+
+- Scheduled pickup
+- Short-lived pickup verification code
+- Authorized logistics participant
+- Actual weight confirmation
+- Weighbridge receipt upload
+- Quality inspection
+- Quantity discrepancy recording
+- Damage reporting
+- Shipment milestones
+- Delivery verification
+- Buyer acknowledgment
+
+Use one-time verification codes with expiry, rate limiting and replay prevention.
+
+Allow both parties to approve actual measured quantity.
+
+Never let one party silently modify agreed transaction terms.
+
+Maintain complete proof and dispute evidence with appropriate retention and access control.
+
+## 17. Payment Protection and Reconciliation
+
+Design payment-provider abstraction for future integration with authorized Indian payment providers.
+
+Support honest payment states:
+
+- Payment pending
+- Payment initiated
+- Awaiting provider confirmation
+- Payment verified
+- Payment failed
+- Refunded
+- Disputed
+
+Payment confirmation must depend on trusted provider verification or clearly classified manual reconciliation.
+
+Verify provider webhook signatures.
+
+Implement webhook deduplication and idempotent processing.
+
+Do not allow users to mark their own payment as officially verified.
+
+Do not store UPI PINs, OTPs or sensitive financial credentials.
+
+Do not collect, hold or redistribute customer funds until the payment structure, provider approval and applicable legal requirements have been reviewed.
+
+Keep unconfigured payment integrations disabled.
+
+## 18. National Market Intelligence and Demand Heatmap
+
+Create a visual intelligence dashboard using verified mandi observations and first-party trading activity.
+
+Display:
+
+- Commodity demand by region
+- Available agricultural supply
+- Upcoming auction activity
+- Completed transaction volume
+- Government reference prices
+- Platform transaction price trends
+- District and state comparisons
+- Supply-demand gaps where sufficient data exists
+
+Show data sample size, date range and source.
+
+Distinguish demand from RFQs, active bids, watchlists and completed purchases.
+
+These are different signals and must not be treated as identical.
+
+Add historical trend analysis only when sufficient real data exists.
+
+Do not generate artificial demand heatmaps or unsupported future-price predictions.
+
+## 19. Crop Talk — Autonomous Voice-Guided Trading Assistant
+
+Upgrade the existing Crop Talk assistant into a multilingual voice-based navigation and workflow system.
+
+Keep a floating Crop Talk microphone button accessible throughout the application.
+
+Users must be able to speak natural commands such as:
+
+- I want to sell 100 quintals of onions.
+- Show me buyers near my village.
+- What is today's onion mandi price?
+- Show me upcoming auctions.
+- How much did the highest buyer offer?
+- Help me create my profile.
+- Show me my completed deals.
+- Find transportation for my crop.
+
+The assistant must:
+
+1. Understand the user's intent.
+2. Identify the correct application workflow.
+3. Check authentication and profile requirements.
+4. Ask for missing information one question at a time.
+5. Explain the meaning of required fields.
+6. Navigate to the correct application screen.
+7. Prefill validated information.
+8. Read the proposed action aloud.
+9. Obtain explicit confirmation for sensitive actions.
+10. Execute authorized backend workflows.
+11. Communicate actual confirmed results.
+
+Use server-side AI tools and an allowlisted navigation/action registry.
+
+AI must not have unrestricted database or administrator access.
+
+Require explicit confirmation before publishing listings, placing bids, accepting deals, changing prices, sharing private details or initiating payment-related actions.
+
+Support English, Hindi, Marathi and Kannada initially where verified translation and speech capabilities are available.
+
+Make the localization architecture extensible to other Indian languages.
+
+Provide text fallback if voice recognition is unavailable.
+
+Add AI request limits, caching, timeout handling and graceful fallbacks.
+
+## 20. Identity, Trust and Reputation
+
+Use secure authentication with appropriate account recovery.
+
+Preserve existing Google Sign-In and support additional authentication options when approved and configured.
+
+Implement controlled role onboarding and verification.
+
+User-selectable roles must not automatically grant privileged permissions.
+
+Prevent users from granting themselves administrator, verified buyer or licensed trader status.
+
+Build a transparent reputation system based on:
+
+- Completed deals
+- Timely pickups
+- Timely delivery
+- Verified payment performance
+- Cancellation history
+- Dispute outcomes
+- Consistent quality fulfillment
+
+Do not allow arbitrary accusations or unverified ratings to automatically blacklist users.
+
+Provide moderation and appeal workflows.
+
+Enable sensitive information access only for authorized purposes.
+
+## 21. Pan-India Compliance Framework
+
+Agricultural trading and market requirements can vary by state, commodity and transaction type.
+
+Implement a configurable compliance framework rather than assuming that one trading policy applies everywhere.
+
+Support:
+
+- State-specific trading configurations
+- Participant verification requirements
+- Applicable trader and market licenses
+- Commodity restrictions
+- APMC requirements
+- Interstate trade checks
+- Tax and invoicing requirements
+- Relevant transport documentation
+- Data privacy and consent
+- Grievance and dispute management
+
+Use current official sources and qualified legal or compliance review before activating commercial trading in a region.
+
+Keep compliance-required operations blocked when mandatory verification or documentation is missing.
+
+Do not represent the platform as affiliated with or approved by e-NAM, AGMARKNET, any APMC or government agency without actual authorization.
+
+## 22. Security and Data Protection
+
+Apply defense-in-depth security.
+
+Implement:
+
+- Server-side Firebase ID token verification
+- Role-based access control
+- Resource-level authorization
+- Firestore security rules
+- Secure media storage permissions
+- Input validation
+- Rate limiting
+- Request-size limits
+- XSS protection
+- Secure API headers
+- Appropriate CORS restrictions
+- Secrets management
+- Audit logging with sensitive-data redaction
+- Abuse detection
+- Backup and recovery procedures
+
+Enforce authorization on every private record.
+
+Prevent cross-account access to profiles, bids, deals, inventory, notifications and payment records.
+
+Do not rely on hidden UI elements as security controls.
+
+Review Firestore rules using the Firebase Emulator and authenticated multi-user tests.
+
+Never use globally permissive production security rules.
+
+## 23. Industry-Level UI/UX
+
+Design a premium, original agricultural commerce interface.
+
+The interface should be extremely simple for farmers and sufficiently powerful for professional traders and companies.
+
+Use a natural agricultural color palette, professional typography, clear icons, meaningful photographs and consistent spacing.
+
+Build personalized dashboards for each participant role.
+
+Farmer dashboard:
+
+- Sell My Crop
+- Live Auctions
+- My Bids and Offers
+- Mandi Rates
+- My Deals
+- Transport
+- Crop Talk
+
+Buyer dashboard:
+
+- Recommended Lots
+- Live Auctions
+- Procurement Requests
+- My Purchases
+- Delivery Tracking
+- Payment Records
+
+Admin dashboard:
+
+- Live Trading Activity
+- Registered and Verified Participants
+- Auction Monitoring
+- Transaction Monitoring
+- Market Data Health
+- Suspicious Activity
+- Compliance
+- Disputes
+- System Health
+
+Use simple language, large touch targets, clear amounts, readable units and guided workflows.
+
+Support mobile-first responsive design, PWA installation, slow network conditions and accessibility.
+
+Avoid unnecessary animation, excessive information, confusing forms and decorative dashboards with fake metrics.
+
+## 24. Scalability, Reliability and Infrastructure
+
+Design initially as a well-structured modular architecture that can evolve as usage grows.
+
+Define clear service boundaries for:
+
+- Identity
+- Marketplace
+- Auctions
+- Buyer matching
+- Market data
+- Notifications
+- Logistics
+- Deals
+- Payments
+- Compliance
+- AI
+- Administration
+
+Reuse Firebase and existing infrastructure where practical.
+
+Avoid premature microservices and unnecessary infrastructure costs.
+
+Implement:
+
+- Firestore composite indexes
+- Efficient document models
+- Hot-document contention monitoring
+- Transaction retry controls
+- Background task scheduling
+- Database cost monitoring
+- Read/write usage tracking
+- AI token tracking
+- Service health monitoring
+- Structured logs
+- Error monitoring
+- Backup and restore tests
+- Feature flags
+- Deployment rollback strategy
+
+Design load tests for progressively larger usage scenarios, including 10,000 connected users and heavily contested auctions.
+
+Report actual measured capacities, latency, failures and cost estimates.
+
+Never claim that the platform supports a target number of users unless this is supported by testing.
+
+If existing infrastructure cannot meet target concurrency, recommend a measured migration path instead of pretending scalability has been achieved.
+
+## 25. Revenue Architecture
+
+Add a configurable, disabled-by-default business monetization framework.
+
+Potential revenue models:
+
+- Transparent transaction service fees
+- Premium trader subscriptions
+- Institutional procurement subscriptions
+- Logistics booking fees
+- Premium market intelligence
+- FPO enterprise services
+
+Show all applicable charges before confirmation.
+
+Do not impose hidden charges or create financial commitments without approval.
+
+Do not enable real billing during development.
+
+## 26. End-to-End Testing
+
+Create automated and manual testing workflows.
+
+Mandatory scenarios:
+
+1. Farmer signs in and publishes a valid crop lot.
+2. Relevant buyers receive notifications.
+3. Auction opens automatically at the scheduled server time.
+4. Multiple authenticated buyers bid concurrently.
+5. Every authorized participant sees live bid updates.
+6. Outbid notifications are delivered correctly.
+7. Duplicate requests cannot create duplicate bids.
+8. Anti-sniping rules extend auctions correctly.
+9. Late and unauthorized bids are rejected.
+10. Farmer compares net proceeds and accepts one offer.
+11. The same quantity cannot be sold twice.
+12. Digital deal confirmation is generated.
+13. Pickup verification works and rejects replayed codes.
+14. Both parties approve actual quantity adjustments.
+15. Payment states cannot be manipulated.
+16. Institutional RFQs support valid multi-supplier fulfillment.
+17. Users cannot access other users' private data.
+18. Crop Talk completes a voice-guided listing with confirmation.
+19. Interstate location matching works correctly.
+20. Network disconnection and reconnection preserve correct state.
+21. Market API failure displays honest cached-data freshness.
+22. Unauthorized users cannot access administration endpoints.
+
+Run unit, integration, concurrency, authorization, UI, accessibility, performance and regression tests.
+
+Keep all sample data explicitly marked and isolated from production trading records.
+
+## 27. Implementation Order
+
+Execute in controlled phases:
+
+Phase 1: Existing platform audit, security and real-time architecture.
+
+Phase 2: Pan-India geographic master and live AGMARKNET ingestion.
+
+Phase 3: Production-grade time-slot auction engine and concurrent bidding.
+
+Phase 4: Buyer matching, real-time notifications and profitability comparison.
+
+Phase 5: Deal passport, transport, quality, pickup and fulfillment.
+
+Phase 6: FPO collective selling and institutional procurement.
+
+Phase 7: Crop Talk voice-guided workflows and market intelligence.
+
+Phase 8: Compliance controls, operational monitoring, load testing and production readiness.
+
+Before moving beyond each major phase:
+
+- Run tests.
+- Verify the preview loads.
+- Report completed functionality.
+- Identify limitations.
+- Provide manual testing instructions.
+- Preserve all previously working modules.
+
+If new credentials, paid services, infrastructure changes or destructive database migrations are required, pause and request my approval.
+
+## 28. Final Deliverables
+
+Provide:
+
+- Complete implemented feature report
+- Updated architecture diagram
+- Created and modified file list
+- Database schema and indexes
+- API endpoint documentation
+- Security and authorization matrix
+- Actual automated test results
+- Real-time auction concurrency results
+- Verified AGMARKNET coverage report
+- Manual testing instructions for every user role
+- Infrastructure cost estimates with assumptions
+- Deployment and recovery instructions
+- Remaining limitations and launch blockers
+
+Classify every feature as:
+
+- Implemented and verified
+- Implemented but awaiting manual verification
+- Disabled pending configuration
+- Not implemented
+
+Do not fabricate successful tests, production readiness, actual users, live transactions or government integration.
+
+Start by auditing my existing application. Then begin Phase 1 and implement the platform incrementally.
+
+My goal is not just to build a marketplace. My goal is to build a trustworthy, accessible, scalable, real-time agricultural commerce network for India.
